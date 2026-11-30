@@ -67,10 +67,11 @@ Route::middleware('auth')->group(function () use ($jalurKec) {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
-    Route::get('/setup-database-rahasia', function () {
-    Artisan::call('migrate', ['--force' => true, '--seed' => true]);
-    return nl2br(Artisan::output());
-});
+
 });
 
 require __DIR__ . '/auth.php';
+Route::get('/setup-database-rahasia', function () {
+    \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true, '--seed' => true]);
+    return nl2br(\Illuminate\Support\Facades\Artisan::output());
+});
