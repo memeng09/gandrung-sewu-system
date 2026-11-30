@@ -6,7 +6,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\VerifikasiController;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 
 $jalurKec = ['sekolah', 'desa', 'umum'];
 
@@ -75,20 +75,16 @@ require __DIR__ . '/auth.php';
 
 Route::get('/setup-database-rahasia', function () {
     try {
-        Artisan::call('migrate', ['--force' => true]);
-        $output = Artisan::output();
+        $tables = DB::select('SHOW TABLES');
+        $users = User::select('id', 'name', 'email', 'role')->get();
+        $kecCount = DB::table('kecamatan')->count();
 
-        // Buat akun admin otomatis untuk login demo
-        User::firstOrCreate(
-            ['email' => 'admin@gandrungsewu.id'],
-            [
-                'name' => 'Admin Gandrung Sewu',
-                'password' => bcrypt('password123'),
-                'role' => 'admin',
-            ]
-        );
-
-        return '<pre>Migrasi selesai:' . "\n" . $output . "\n" . 'Akun Admin siap: admin@gandrungsewu.id | Password: password123</pre>';
+        return '<pre>' . json_encode([
+            'status' => 'OK',
+            'jumlah_kecamatan' => $kecCount,
+            'daftar_user' => $users,
+            'daftar_tabel' => $tables,
+        ], JSON_PRETTY_PRINT) . '</pre>';
     } catch (\Throwable $e) {
         return '<pre>' . $e->getMessage() . "\n\n" . $e->getTraceAsString() . '</pre>';
     }
