@@ -71,7 +71,12 @@ Route::middleware('auth')->group(function () use ($jalurKec) {
 });
 
 require __DIR__ . '/auth.php';
+
 Route::get('/setup-database-rahasia', function () {
-    \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true, '--seed' => true]);
-    return nl2br(\Illuminate\Support\Facades\Artisan::output());
+    try {
+        Artisan::call('migrate', ['--force' => true, '--seed' => true]);
+        return nl2br(Artisan::output());
+    } catch (\Throwable $e) {
+        return '<pre>' . $e->getMessage() . "\n\n" . $e->getTraceAsString() . '</pre>';
+    }
 });
