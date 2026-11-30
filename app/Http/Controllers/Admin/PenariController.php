@@ -15,6 +15,9 @@ use Illuminate\Support\Str;
 class PenariController extends Controller {
     private const STATUS = ['aktif' => 'Terverifikasi', 'perlu_ditinjau' => 'Perlu ditinjau', 'dicabut' => 'Dicabut'];
 
+    // Batas jumlah baris untuk ekspor PDF (samakan dengan angka di admin/penari.blade.php)
+    private const BATAS_PDF = 3000;
+
     // Filter dipakai bersama oleh daftar, Excel, dan PDF
     private function query(Request $r) {
         $q = Penari::with('kecamatan', 'kode');
@@ -135,8 +138,16 @@ class PenariController extends Controller {
 
     // ---------- Ekspor PDF ----------
     public function pdf(Request $r) {
-        @ini_set('memory_limit', '512M');
-        @set_time_limit(120);
+        @ini_set('memory_limit', '1024M');
+        @set_time_limit(300);
+
+        $data = $this->urut($r);
+
+        // Pengaman: kalau data melebihi batas, tampilkan pesan jelas, bukan HTTP 500
+        if ($data->count() > self::BATAS_PDF) {
+            return back()->with('error', 'Data terlalu banyak untuk PDF (' . number_format($data->count()) . ' baris, batas '
+                . number_format(self::BATAS_PDF) . '). Pilih filter jalur atau kecamatan, atau gunakan Unduh Excel.');
+        }
 
         $filter = collect([
             $r->filled('jalur') ? 'Jalur ' . (KodePenari::JALUR[$r->jalur]['label'] ?? $r->jalur) : null,
@@ -145,7 +156,7 @@ class PenariController extends Controller {
             $r->filled('q') ? 'Pencarian "' . $r->q . '"' : null,
         ])->filter()->implode(', ') ?: 'Semua data';
 
-        return Pdf::loadView('admin.export-pdf', ['penari' => $this->urut($r), 'filter' => $filter, 'status' => self::STATUS])
+        return Pdf::loadView('admin.export-pdf', ['penari' => $data, 'filter' => $filter, 'status' => self::STATUS])
             ->setPaper('a4', 'landscape')->download('data-penari-' . now()->format('Ymd-His') . '.pdf');
     }
 }
