@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\Penari;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\VerifikasiController;
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Artisan;
 
@@ -74,8 +75,20 @@ require __DIR__ . '/auth.php';
 
 Route::get('/setup-database-rahasia', function () {
     try {
-        Artisan::call('migrate', ['--force' => true, '--seed' => true]);
-        return nl2br(Artisan::output());
+        Artisan::call('migrate', ['--force' => true]);
+        $output = Artisan::output();
+
+        // Buat akun admin otomatis untuk login demo
+        User::firstOrCreate(
+            ['email' => 'admin@gandrungsewu.id'],
+            [
+                'name' => 'Admin Gandrung Sewu',
+                'password' => bcrypt('password123'),
+                'role' => 'admin',
+            ]
+        );
+
+        return '<pre>Migrasi selesai:' . "\n" . $output . "\n" . 'Akun Admin siap: admin@gandrungsewu.id | Password: password123</pre>';
     } catch (\Throwable $e) {
         return '<pre>' . $e->getMessage() . "\n\n" . $e->getTraceAsString() . '</pre>';
     }
