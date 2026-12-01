@@ -4,7 +4,9 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\Penari;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\VerifikasiController;
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\DB;
 
 $jalurKec = ['sekolah', 'desa', 'umum'];
 
@@ -66,6 +68,24 @@ Route::middleware('auth')->group(function () use ($jalurKec) {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
 });
 
 require __DIR__ . '/auth.php';
+
+Route::get('/setup-database-rahasia', function () {
+    try {
+        $tables = DB::select('SHOW TABLES');
+        $users = User::select('id', 'name', 'email', 'role')->get();
+        $kecCount = DB::table('kecamatan')->count();
+
+        return '<pre>' . json_encode([
+            'status' => 'OK',
+            'jumlah_kecamatan' => $kecCount,
+            'daftar_user' => $users,
+            'daftar_tabel' => $tables,
+        ], JSON_PRETTY_PRINT) . '</pre>';
+    } catch (\Throwable $e) {
+        return '<pre>' . $e->getMessage() . "\n\n" . $e->getTraceAsString() . '</pre>';
+    }
+});
